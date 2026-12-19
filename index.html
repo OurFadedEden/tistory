@@ -143,6 +143,8 @@ main,main.full{display:flex;gap:0}.pane{flex:1;border-radius:12px}main:not(.prev
 @media(max-width:1100px){:host(.eg) .tabs svg{display:none}}
 @media(max-width:490px){.tabs svg{display:none}.strip button{font-size:12px}.pair-switch [aria-pressed=true]{font-weight:700}}
 @media(max-width:370px){.pair-switch button{min-width:48px}.actions .primary{min-height:35px}}
+@media(max-width:850px){:host(.eg) .live small{display:inline;font:10px/1.1 sans-serif;letter-spacing:0}:host(.eg) .live{gap:5px}}
+@media(max-width:370px){:host(.eg) .live small{font-size:9px}:host(.eg) .live:before{display:none}:host(.eg) #view .bar{padding-inline:6px}:host(.eg) #view .bar button{padding-inline:5px}}
 </style></template>
 <template id="jjunUI"><div id="app">
 <header class="top">
@@ -169,7 +171,7 @@ main,main.full{display:flex;gap:0}.pane{flex:1;border-radius:12px}main:not(.prev
 <div id="stylepage" class="formpage" hidden><div class="grid" id="stylegrid"></div></div>
 </section>
 <section id="view" class="pane">
-<div class="bar"><div class="live">미리보기 <small>LIVE PREVIEW</small></div><div class="row tight">
+<div class="bar"><div class="live">미리보기 <small id="viewType">LIVE PREVIEW</small></div><div class="row tight">
 <button id="screen" class="ic active" data-icon="screen" title="전체 폭" aria-label="전체 폭"></button><button id="phone" class="ic" data-icon="phone" title="모바일 폭 375px" aria-label="모바일 폭 375px"></button><span class="sep"></span>
 <button id="jump" title="표지와 본문 사이 이동" data-icon="down">본문</button><button id="source" class="ic" data-icon="source" title="HTML 코드 보기" aria-label="HTML 코드 보기"></button>
 <button id="full" class="ic desktop" data-icon="full" title="크게 보기 / 돌아가기" aria-label="크게 보기 / 돌아가기"></button>
@@ -205,7 +207,7 @@ main,main.full{display:flex;gap:0}.pane{flex:1;border-radius:12px}main:not(.prev
 <div id="stylepage" class="formpage" hidden><div class="grid" id="stylegrid"></div></div>
 </section>
 <section id="view" class="pane">
-<div class="bar"><div class="live">미리보기 <small>LIVE PREVIEW</small></div><div class="row tight">
+<div class="bar"><div class="live">미리보기 <small id="viewType">LIVE PREVIEW</small></div><div class="row tight">
 <button id="screen" class="ic active" data-icon="screen" title="전체 폭" aria-label="전체 폭"></button><button id="phone" class="ic" data-icon="phone" title="모바일 폭 375px" aria-label="모바일 폭 375px"></button><span class="sep"></span>
 <button id="jump" title="표지와 본문 사이 이동" data-icon="down">본문</button><button id="source" class="ic" data-icon="source" title="HTML 코드 보기" aria-label="HTML 코드 보기"></button>
 <button id="full" class="ic desktop" data-icon="full" title="크게 보기 / 돌아가기" aria-label="크게 보기 / 돌아가기"></button>
@@ -15184,7 +15186,7 @@ ${d.layout==='pair'?'.tp-d.tp-other{text-align:right;padding:2px 1.05em 2px 0;bo
 .tp-end span:last-child{text-align:right;margin-left:auto}
 @container (max-width:450px){.tp-page{padding:23px 5.7cqw 26px}.tp-player{gap:6px;font-size:10px;letter-spacing:0}.tp-player b{font-size:13px}.tp-chat{padding:1em .8em}.tp-meta{font-size:10px}.tp-quest{font-size:12px}.tp-end{font-size:10px}}
 `
-return ((d.coverMode!=='none'?media:'')+body+ambientCSS(d)).replace(/tp(spin|glint|ping|floating|type|breathe|floatup|winkle|trail|crest|glow)\b/g,id+'$1').replace(/(^|})(\s*)([.&][^{}]*?)\{/g,(_,prev,space,sel)=>prev+sel.split(',').map(s=>s.trim().startsWith('&')?s.trim().replace('&','#'+id):'#'+id+' '+s.trim()).join(',')+'{').replace(/(@(?:container|media)[^{]+{)\s*([.][^{}]+)\{/g,(_,at,s)=>at+s.split(',').map(v=>'#'+id+' '+v).join(',')+'{').replace(/\n/g,'')
+return ((d.coverMode!=='none'?media:'')+body+(!J&&d.widgetDesign==='orbit'&&['auto','expanded'].includes(d.widgetMode)&&/<(?:BlueFairy|HeartDeck)\b/.test(d.bodytext)?orbitSkin():'')+ambientCSS(d)).replace(/eo(Drift|Shine|Spin)\b/g,id+'eo$1').replace(/tp(spin|glint|ping|floating|type|breathe|floatup|winkle|trail|crest|glow)\b/g,id+'$1').replace(/(^|})(\s*)([.&][^{}]*?)\{/g,(_,prev,space,sel)=>prev+sel.split(',').map(s=>s.trim().startsWith('&')?s.trim().replace('&','#'+id):'#'+id+' '+s.trim()).join(',')+'{').replace(/(@(?:container|media)[^{]+{)\s*([.][^{}]+)\{/g,(_,at,s)=>at+s.split(',').map(v=>'#'+id+' '+v).join(',')+'{').replace(/\n/g,'')
 }
 
 function inline(raw){
@@ -15204,7 +15206,7 @@ function parseTalk(line){
  if(!m||(!m[1]&&(/^\d+$/.test(m[2].trim())||/^[\d\s.\/-]+$/.test(m[2])||m[2].startsWith('>'))))return null
  return {name:(m[1]||m[2]).trim(),s:m[3]}
 }
-function story(raw,d){
+function story(raw,d,live=false){
  const packed=J?{text:raw,items:[]}:splitCalls(raw)
  raw=packed.text
  if(!J){widgetTotal=0;widgetErrors=[]}
@@ -15220,7 +15222,7 @@ function story(raw,d){
  for(const row of raw.replace(/\r\n?/g,'\n').replace(/<br\s*\/?\s*>/gi,'\n').split('\n')){
  let line=row.trim(),m
  if(!line){flush();continue}
- if(!J&&(m=line.match(/^\u0002(\d+)\u0003$/))&&packed.items[+m[1]]){flush();html.push(widget(packed.items[+m[1]],d.widgetMode,+m[1]+1));continue}
+ if(!J&&(m=line.match(/^\u0002(\d+)\u0003$/))&&packed.items[+m[1]]){flush();html.push(widget(packed.items[+m[1]],d.widgetMode,+m[1]+1,live,d.widgetDesign));continue}
  if(m=line.match(/^(`{3,}|~{3,})(.*)$/)){
  flush();if(!fence){fence=m[1];html.push('<div class="tp-chat"><div class="tp-chathead">'+(J?'◉ &nbsp; SIGNAL LOG':'✦ &nbsp; CHAT LOG')+'</div>')}
  else if(fence[0]===m[1][0]&&m[1].length>=fence.length&&!m[2].trim()){html.push('</div>');fence=''}else p.push(line);continue}
@@ -15244,19 +15246,31 @@ function intro(d){
 }
 const pid=(J?'jj':'eg')+Math.random().toString(36).slice(2,10)
 let last='',cachedCss='',cachedCover='',cachedIntro='',cachedEnd='',lastText='',lastStory
-function build(d,preview=false){
- const {bodytext,...options}=d,key=JSON.stringify(options)+(J?'':revision),changed=key!==last
+function build(d,preview=false,interactiveFile=false){
+ const live=!J&&d.widgetMode==='auto'&&(preview?originalView:interactiveFile)
+ 
+ const {bodytext,...options}=d,key=JSON.stringify(options)+(J?'':revision)+(live?'L':'P')+(!J&&/<(?:BlueFairy|HeartDeck)\b/.test(bodytext)?'W':''),changed=key!==last
  if(changed){
  last=key;cachedCss='<style>'+css(d,pid)+'</style>'
  cachedCover=hero(d);cachedIntro=intro(d)
  cachedEnd='<div class="tp-crest" aria-hidden="true"><i></i></div><div class="tp-end"><span>'+esc(J?d.footleft:[d.name1,d.name2].filter(Boolean).join(' × '))+'</span><span>'+esc(d.footer)+'</span></div>'
  }
- if(!lastStory||lastText!==bodytext||changed){lastText=bodytext;lastStory=story(bodytext,d)}
+ if(!lastStory||lastText!==bodytext||changed){lastText=bodytext;lastStory=story(bodytext,d,live)}
  let code=cachedCss+'<div id="'+pid+'" lang="ko">'+cachedCover+'<div class="tp-page">'+atmosphere(d)+cachedIntro+'<div class="tp-text">'+lastStory.html+'</div>'+cachedEnd+'</div></div>'
  if(preview){
+ if(!J){
+ $('viewType').textContent=widgetTotal?(live?'원본 JSX':'티스토리용'):'LIVE PREVIEW'
+ const withCard=['auto','expanded'].includes(d.widgetMode)
+ $('widgetDesign').disabled=!withCard
+ $('sampleOrbit').hidden=!withCard
+ $('orbitNote').hidden=!withCard||d.widgetDesign!=='orbit'||d.widgetMode==='expanded'
+ $('previewJSX').hidden=d.widgetMode!=='auto'
+ $('previewJSX').textContent=originalView?'티스토리용으로 미리보기':'원본 JSX로 미리보기'
+ $('previewJSX').setAttribute('aria-pressed',String(originalView))
+ }
  let target=$('render').querySelector('.tp-text')
  if(!target||changed||$('render').dataset.key!==key){$('render').innerHTML=code;$('render').dataset.key=key}
- else if(!J&&widgetTotal){
+ else if(live&&widgetTotal){
  const template=document.createElement('template');template.innerHTML=lastStory.html
  const next=Array.from(template.content.children)
  let i=0
@@ -15276,7 +15290,7 @@ function build(d,preview=false){
  ;['size','line','space'].forEach((id,i)=>$('val'+id).textContent=d[id]+[' px','',' em'][i])
  vp.onscroll()
  }
- if(!J&&widgetTotal&&d.widgetMode==='auto'&&!preview)code+='<script>window.addEventListener("message",'+resizeListener.toString()+');<\/script>'
+ if(live&&widgetTotal&&!preview)code+='<script>window.addEventListener("message",'+resizeListener.toString()+');<\/script>'
  return code
 }
 
@@ -15506,6 +15520,251 @@ function resizeListener(e,scope=document){
  for(const frame of scope.querySelectorAll('iframe.eg-frame'))if(frame.contentWindow===e.source){frame.style.setProperty('height',Math.min(3500,Math.max(54,e.data.size))+'px','important');break}
 }
 
+// The post shares artwork and motion across all cards. Inline styles keep the
+// content and the disclosure controls readable even without the stylesheet.
+function orbitSkin(){
+ const symbols={
+ PROFILE:'M11 12a4 4 0 1 1 0-8 4 4 0 0 1 0 8ZM3 21c0-9 16-9 16 0M17 4q6 4 0 8m1 2q4 1 4 6',
+ HEART:'M12 21 3.7 12.4C-1.4 6.9 6.1-.2 12 6.5c5.9-6.7 13.4.4 8.3 5.9Z',
+ MESSAGE:'M3 5h18v13H3ZM3 6l9 7 9-7',
+ TODAY:'M12 2c0 6 4 10 10 10-6 0-10 4-10 10 0-6-4-10-10-10C8 12 12 8 12 2ZM19 2v4m-2-2h4',
+ DIARY:'M5 18V5q0-2 2-2h12v18H7a2 2 0 1 1 0-4h12M9 7h6m-6 4h4',
+ PLANNER:'M3 6h18v15H3ZM8 3v5m8-5v5M3 11h18M8 15l3 3 5-5',
+ ARCHIVE:'M2 6h20v4H2ZM4 10v10h16V10m-11 4h6',
+ LETTER:'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
+ NOTE:'m4 16 13-13 4 4-13 13-5 1Zm10-10 4 4M4 16l4 4'
+ }
+ const icons=Object.entries(symbols).map(([k,path])=>'.eo-'+k+' .eo-icon:before{background-image:'+vector(24,24,'<path d="'+path+'" stroke="#f3e1bc" stroke-width="1.55" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')+'}').join('')
+ const wings=vector(48,30,'<g fill="none" stroke="#f1d9aa" stroke-width="1.25"><path d="M24 25Q19 6 2 4Q4 16 24 25Q11 12 7 16Q9 24 24 25ZM24 25Q29 6 46 4Q44 16 24 25Q37 12 41 16Q39 24 24 25Z"/><path d="M24 1 21 9l3 7 3-7Z" fill="#fff5d6"/></g>')
+ return `
+.eo-sky{isolation:isolate;position:relative;overflow:hidden}
+.eo-sky:before,.eo-sky:after{content:"";position:absolute;pointer-events:none;z-index:-1}
+.eo-sky:before{inset:0;background:${dust} center/316px 235px;opacity:.63}
+.eo-sky:after{width:118%;height:55%;left:-9%;top:25%;border-radius:50%;transform:rotate(-12deg);border-top:1px solid #ffeabe31;border-bottom:1px solid #ffeabe19;box-shadow:0 -9px 22px -19px #ffdf9445}
+.eo-wing:before{content:"";display:inline-block;width:29px;height:19px;vertical-align:-4px;margin-right:7px;background:${wings} center/contain no-repeat}
+.eo-pair .tp-quartz{animation:eoDrift 5s ease-in-out infinite;filter:drop-shadow(0 0 9px #ffe7aa70)}
+.eo-flare{animation:eoShine 4s ease-in-out infinite}
+.eo-disc{animation:eoSpin 15s linear infinite}
+.eo-fold>summary{list-style:none}
+.eo-fold>summary::-webkit-details-marker{display:none}
+.eo-fold>summary:focus-visible{outline:2px solid #ffe4aa;outline-offset:-3px}
+.eo-fold>summary:hover,.eo-fold[open]>summary{background:#ffe5af0a}
+.eo-track[open] .eo-chevron{transform:rotate(180deg)}
+.eo-grid{display:flex;flex-wrap:wrap;gap:1px;background:#e3cfab21}
+.eo-grid>.eo-fold{flex:1 1 21%;min-width:0;background:#222328}
+.eo-grid>.eo-fold[open]{flex-basis:100%;order:1;background:#1d1e23}
+.eo-grid>.eo-fold:not([open])>summary{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-height:65px;padding:8px 1px!important;font-size:12px;line-height:1.55;color:#ebdfc6}
+.eo-grid>.eo-fold:not([open]) .eo-desc{display:none}
+.eo-grid>.eo-fold[open]>summary{border-bottom:1px solid #ffe9bf24}
+.eo-grid>.eo-fold[open]>summary:after{content:"×";float:right;font:20px/1 system-ui;color:#e8d4ac}
+.eo-icon:before{content:"";display:inline-block;width:19px;height:19px;vertical-align:middle;background-size:contain;background-repeat:no-repeat}
+.eo-grid>.eo-fold:not([open]) .eo-icon:before{display:block;margin:0 auto 4px}
+.eo-fold[open] .eo-icon:before{margin-right:9px}
+${icons}
+.eo-grid>.eo-fold:not([open]) .eo-icon{text-align:center;white-space:nowrap}
+.eo-info+.eo-info{border-top:1px dashed #f5d69924}
+.eo-entries{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(90px,100%),1fr));gap:6px}
+.eo-entries .eo-info{border:1px solid #edd49626;border-radius:7px;text-align:center!important;background:#fff8dc06}
+.eo-entries .eo-info>div{font:20px/1.5 Georgia,serif!important}
+@container (min-width:705px){.eo-grid>.eo-fold{flex-basis:10%}}
+@container (max-width:365px){.eo-wing:before{display:none}.eo-sky .eo-pair{gap:0!important}.eo-pair .tp-quartz{transform:scale(.84)}.eo-grid>.eo-fold:not([open])>summary{font-size:11px}}
+@keyframes eoDrift{50%{translate:0 -3px}}
+@keyframes eoShine{50%{opacity:.38}}
+@keyframes eoSpin{to{transform:rotate(1turn)}}
+`
+}
+function orbitHeader({s,c,u,h,p,r,C,U,turn,deck,txt,label,list,expanded}){
+ const time=[s.날짜,s.시간].filter(present).map(txt).join('　·　')
+ const where=[s.위치M,s.위치S,s.날씨].filter(present).map(txt).join(' · ')
+ const person=(v,prefix,nm)=>{
+ const status=[v[prefix+'상태'],v[prefix+'모지']].filter(present).map(txt).join(' ')
+ return `<div style="min-width:0;flex:1 1 0;text-align:center;overflow-wrap:anywhere"><div style="color:#fff9ec;font:600 clamp(16px,3.2cqw,21px)/1.6 Georgia,'Noto Serif KR','Noto Serif CJK KR',serif;letter-spacing:.05em;word-break:keep-all">${txt(nm)}</div>${status?'<div style="margin-top:3px;line-height:1.7;font-size:13px;color:#efe3cb">'+status+'</div>':''}</div>`
+ }
+ const days=Number(r.LD)>0?'함께한 지　D+'+r.LD:present(r.MD)?'만난 지　D+'+r.MD:''
+ const percent=Number.parseFloat(h.호감도),aff=present(h.호감도)?'호감도　'+String(h.호감도).replace(/%$/,'')+'%'+(present(h.호감도변화)?'  ('+h.호감도변화+')':''):''
+ const amount=Number.isFinite(percent)?Math.min(100,Math.max(0,percent)):0
+ const stars='<div class="eo-flare" aria-hidden="true" style="position:absolute;top:33%;left:5%;color:#ffe9b7;text-shadow:0 0 7px #ffe090;font:14px/1 serif">✧</div><div class="eo-flare" aria-hidden="true" style="position:absolute;top:24%;right:9%;font:11px/1 serif;color:#fff3d4;animation-delay:-2s">✦</div>'
+ const hero=`<div class="eo-sky" style="position:relative;background-color:#202127;background-image:radial-gradient(ellipse at 50% 55%,#c6a36630,transparent 52%),radial-gradient(circle,#fff7e458 .65px,transparent 1px),radial-gradient(circle,#fff2d43d .7px,transparent 1px),linear-gradient(155deg,${deck?'#42332e':'#303238'},#1b1c21 78%);background-size:auto,49px 47px,73px 61px,auto;padding:14px 5% 18px;text-align:center">
+ ${stars}<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;border-bottom:1px solid #ffedcd2b;padding-bottom:10px;margin-bottom:14px">
+ <span class="eo-wing" style="font:600 12px/1.6 Georgia,serif;letter-spacing:.16em;color:#f8e7c7">${deck?'EVERGLOW':'BLUE FAIRY'}</span>${label(turn,'font:11px/1.65 monospace;letter-spacing:.09em;color:#efdfbb')}</div>
+ ${present(s.제목)?'<div style="font:500 clamp(17px,3.6cqw,24px)/1.55 Georgia,serif;color:#fff8e5;margin-bottom:6px;word-break:keep-all">'+txt(s.제목)+'</div>':''}
+ ${time?'<div style="font:13px/1.7 system-ui,sans-serif;color:#f3ead8">'+time+'</div>':''}
+ ${where?'<div style="font:12px/1.75 system-ui,sans-serif;color:#d6cfc1;word-break:keep-all">'+where+'</div>':''}
+ <div class="eo-pair" style="display:flex;gap:5px;align-items:center;justify-content:center;max-width:490px;margin:0 auto;padding:19px 0 13px">${person(c,'C',C)}${statusQuartz}${person(u,'U',U)}</div>
+ ${days||aff?'<div style="display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:space-between;color:#f3dfb6;font:12px/1.6 system-ui,sans-serif">'+(days?'<span>'+txt(days)+'</span>':'')+(aff?'<span style="margin-left:auto">♡　'+txt(aff)+'</span>':'')+'</div>':''}
+ ${Number.isFinite(percent)?'<div style="margin-top:9px;height:3px;border-radius:5px;background:#ffffff21;position:relative"><div style="height:3px;width:'+amount+'%;background:linear-gradient(90deg,#99805a,#f1d09a,#fff3cd);border-radius:5px;box-shadow:0 0 7px #fbd18a50"></div><div aria-hidden="true" style="position:absolute;top:-5px;left:calc('+amount+'% - 6px);width:12px;color:#fff0bf;font:13px/13px serif;text-shadow:0 0 6px #ffcc67">✦</div></div>':''}
+ </div>`
+ const m=s.nowPlaying
+ let player=''
+ if(present(m)){
+ const obj=typeof m==='object', title=obj?m.곡명:m,extra=obj?list(m,['곡명','가수','한줄']):''
+ const verse=obj&&present(m.한줄)?(typeof m.한줄==='object'?plainValues(m.한줄):String(m.한줄)).split(/\r?\n/).map(t=>/^\s*B\s*\|/.test(t)?'<div style="border-top:1px dashed #ffedc133;margin-top:9px;padding-top:9px">'+label('SIDE B')+'　'+txt(t.replace(/^\s*B\s*\|\s*/,''))+'</div>':'<div>'+txt(t)+'</div>').join(''):''
+ const body=verse||extra?'<div style="padding:0 5% 15px;color:#eadfc8;font:14px/1.85 Georgia,serif;white-space:pre-wrap">'+verse+extra+'</div>':''
+ const toggle=!expanded&&!!body, tag=toggle?'summary':'div'
+ const face=`<${tag} style="list-style:none;display:flex;align-items:center;gap:13px;padding:13px 5%;text-align:left;${toggle?'cursor:pointer;':''}"><span aria-hidden="true" class="eo-disc" style="display:block;flex:none;width:42px;height:42px;box-sizing:border-box;border:1px solid #9e8e70;border-radius:50%;color:#28251e;font:10px/40px serif;text-align:center;background-color:#cfb277;background-image:radial-gradient(circle,#f9deac 0 24%,transparent 25%),repeating-radial-gradient(circle,#ffecb723 0 1px,transparent 1px 3px),conic-gradient(#181819,#645e54,#171719,#544f46,#181819);box-shadow:0 2px 9px #0006">✦</span><span style="flex:1;min-width:0">${label('STELLAR ECHO','display:block;font:10px/1.7 Georgia,serif;letter-spacing:.17em')}<span style="color:#fff7e6;font:600 15px/1.6 system-ui,sans-serif">${txt(title)}${obj&&m.가수?'　<span style="color:#cfc7b6;font-size:12px;font-weight:400">'+txt(m.가수)+'</span>':''}</span></span>${toggle?'<span class="eo-chevron" aria-hidden="true" style="font:18px/1 serif;color:#e9d4aa">⌄</span>':''}</${tag}>`
+ const wrap=toggle?'details':'div'
+ player='<'+wrap+' class="eo-fold eo-track" style="display:block;background:#2c2a29;border-top:1px solid #fae7b824">'+face+body+'</'+wrap+'>'
+ }
+ const promise=typeof p.약속==='string'&&p.약속.split(/\r?\n/).find(t=>t.trim()&&!/\[완료\]/.test(t))
+ const next=promise?promise.replace(/^.*?\|\s*/,'').replace(/\s*\[[^\]]+\]\s*$/,''):''
+ const tracker=next?'<div style="display:flex;align-items:center;gap:10px;padding:10px 5%;border-top:1px solid #edd5a730;background:#f4d89609;font:12px/1.6 system-ui,sans-serif;color:#e5ddcc">'+label('◇ 약속','flex:none;font-size:11px')+'<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">'+txt(next)+'</span></div>':''
+ return hero+player+tracker
+}
+
+// Render the same publication markup without inserting anything into the draft.
+function showOrbitSample(){
+ const data=read(),demoId=pid+'demo'
+ modal('상태창 디자인 미리보기','<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+btn('demoBlue','BlueFairy')+btn('demoHeart','HeartDeck')+'</div><div id="demoArea" style="min-width:0"></div>'+note('예시 데이터로 표시해요. 원고에 추가되거나 저장되지 않아요.'))
+ function draw(deck){
+ const name=deck?'HeartDeck':'BlueFairy'
+ const props={
+ scene:{제목:deck?'비늘 돋은 여름, 귤빛 장판':'',턴:deck?8:1355,날짜:deck?'26.07.14. 화요일':'26.12.03. 목요일',시간:deck?'11:18 PM':'07:58 PM',날씨:deck?'장맛비':'초겨울 밤공기 · 영하 2도',위치M:deck?'서울 은평구':'',nowPlaying:{곡명:deck?'바람기억':'밤편지',가수:deck?'나얼':'아이유',한줄:deck?'창틀 위로 빗방울이 구른다.':'창에 불빛이 별처럼 번졌다.\nB | 내일도, 오늘도 빛날 너에게.'}},
+ npc:{C이름:'류빛가람',C상태:deck?'😳':'😌',C모지:'( ¬‿¬)',C복장:deck?'검은 반팔 티셔츠':'검은색 니트'},
+ pc:{U이름:'류함초롱',U상태:deck?'🥺':'🥰',U모지:'( ˘ ³˘)♥',U복장:deck?'검은 가디건':'오버핏 후드티'},
+ heart:{호감도:deck?58:100,호감도변화:deck?'+3':'',속마음:'저렇게 웃는 얼굴을 조금 더 보고 싶었다.',감정:['#다정함','#안도'],MSG:[{보낸이:'U',내용:'형아, 아직 안 자?'},{보낸이:'C',내용:'응. 옆에 있을게.'},{보낸이:'C',내용:'[미전송] 네가 잠들 때까지.'}],일기:'잠들기 전 같은 노래를 들었다.\n네가 좋아하던 부분에서 나도 모르게 따라 불렀다.'},
+ life:deck?{소지품:'오토바이 키, 반창고',낙서제목:'창밖의 고양이',낙서:' /\\_/\\\n( • . • )'}:{식청:'따뜻한 물 한 잔',비밀메모제목:'서랍 속에',비밀메모:'만년필을 건네기 좋은 날을 기다리고 있다.'},
+ plans:{약속:deck?'주말에 같이 저녁 먹기 [예정]':'토요일 14시, 성수동 공방에서 반지 만들기 [예정]',일정:'잠들기 전 좋아하는 노래 듣기'},
+ records:{MD:deck?6988:7130,LD:deck?0:14}}
+ const sample={...data,coverMode:'none',bodytext:'<'+name+' />'}
+ $('demoArea').innerHTML='<style>'+css(sample,demoId)+'</style><div id="'+demoId+'" style="min-width:0"><div class="tp-page" style="padding:0;background:#1b1c21"><div class="tp-text" style="padding:0">'+nativeStatus({name,props},1,data.widgetMode==='expanded',data.widgetDesign==='orbit').replace('margin:1.35em 0','margin:0')+'</div></div></div>'
+ for(const [i,on] of [['demoBlue',!deck],['demoHeart',deck]]){$(i).className=on?'primary':'outline';$(i).setAttribute('aria-pressed',String(on))}
+ }
+ $('demoBlue').onclick=()=>draw(false)
+ $('demoHeart').onclick=()=>draw(true)
+ draw(false)
+}
+
+// Publish a self-contained native HTML card at every call site.
+// Keep the executable JSX renderer strictly separate from blog output.
+let originalView=false
+const present=v=>v!==undefined&&v!==null&&v!==''&&(!Array.isArray(v)||v.length)
+// Both layers have real text. Tistory can discard empty decoration spans.
+const statusQuartz=`<div class="tp-quartz" aria-hidden="true" style="flex:0 0 48px;width:48px;height:44px;position:relative;text-align:center;color:#fff6da;line-height:1">
+<div style="position:absolute;top:16px;left:1px;width:46px;height:12px;box-sizing:border-box;border:1px solid #dcc399;border-radius:50%;transform:rotate(-12deg);font:11px/10px sans-serif;color:#fff4cf;text-align:right;text-shadow:0 0 5px #ffdf93">✦</div>
+<div style="position:absolute;left:16px;top:14px;width:16px;height:16px;box-sizing:border-box;transform:scaleY(1.6) rotate(45deg);background-color:#e5cea4;background-image:conic-gradient(from 0deg at 37% 37%,#fff9e9 0deg 45deg,#d3b98e 45deg 90deg,#af9575 90deg 135deg,#e9d3af 135deg 180deg,#fffbed 180deg 225deg,#d5bc94 225deg 270deg,#fff1c8 270deg 315deg,#fffef7 315deg);box-shadow:0 0 9px #ffe3a958,inset 0 0 0 .6px #fff6dc">
+<div style="transform:rotate(-45deg) scaleX(.52);text-align:center;color:#fffdf0;font:14px/16px sans-serif;letter-spacing:0">◆</div></div></div>`
+// Replace only the old slot, leaving the surrounding source byte-for-byte intact.
+function repairQuartz(raw){
+ let count=0
+ const slot=/<div\s+style=["']\s*flex\s*:\s*0\s+0\s+48px\s*;\s*position\s*:\s*relative\s*;\s*text-align\s*:\s*center\s*;\s*line-height\s*:\s*1\s*;?\s*["']\s*>(?:\s|&nbsp;|&#160;|&#xa0;|<br\s*\/?>|<span\s+style=["'][^"'<>]*["']\s*>\s*<\/span>)*<\/div>(?=\s*<div\s+style=["']\s*flex\s*:\s*1\s+1\s+0(?:px)?\s*;\s*min-width\s*:\s*0(?:px)?\s*;)/gi
+ const html=raw.replace(slot,(old,pos)=>{
+ const before=raw.slice(Math.max(0,pos-6000),pos)
+ if(!/<div\s+class=["']tp-publish["']/i.test(before)||!/<\/div>\s*<\/div>\s*$/i.test(before))return old
+ count++
+ return statusQuartz
+ })
+ return {html,count}
+}
+function nativeStatus(item,n,expanded,orbit=false){
+ const {name,props}=item
+ const deck=name==='HeartDeck'
+ const parsed=Object.create(null)
+ for(const [key,value] of Object.entries(props)){
+ let v=value
+ if(typeof value==='string'&&/^\s*[{[]/.test(value)){try{v=JSON.parse(value)}catch{}}
+ parsed[key]=v
+ }
+ const fg='#f6f1e5',gold='#ead4a4',muted='#c8c7be',rule='1px solid #ffffff21'
+ const txt=v=>esc(typeof v==='object'?plainValues(v):String(v??'')).replace(/\r\n?|\n/g,'<br>')
+ const printed=v=>txt(v).replace(/\t/g,'　　')
+ const label=(v,style='')=>`<span style="display:inline-block;color:${gold};font:600 10px/1.65 system-ui,sans-serif;letter-spacing:.105em;${style}">${txt(v)}</span>`
+ const line=(title,v,extra='')=>present(v)?`<div class="eo-info" style="padding:9px 0;text-align:left;overflow-wrap:anywhere">${title?label(title):''}<div style="white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere;font:14px/1.85 system-ui,sans-serif;color:${fg};${extra}">${printed(v)}</div></div>`:''
+ const list=(o,exclude=[])=>Object.entries(o||{}).filter(([k,v])=>!exclude.includes(k)&&present(v)).map(([k,v])=>line(k,v)).join('')
+ const group=(title,sub,body,open=false)=>{
+ if(!body)return ''
+ if(orbit){
+ const short={PROFILE:'두 사람',HEART:'마음',TODAY:'오늘',MESSAGE:'메시지',DIARY:'일기',PLANNER:'계획',ARCHIVE:'기록',LETTER:'메모',NOTE:'낙서'}[sub]
+ const more=short===title||title==='문자'?'':txt(title)+'　'
+ const tag=expanded?'div':'details',headTag=expanded?'div':'summary'
+ return `<${tag} class="eo-fold eo-${sub}" style="display:block;border-top:1px solid #f4dfb024;text-align:left;color:#f6eedb"><${headTag} style="padding:12px 5%;${expanded?'':'cursor:pointer;'}"><span class="eo-icon">${short}</span><span class="eo-desc" style="font-size:11px;color:#d6c4a1">　${more}${label(sub)}</span></${headTag}><div style="padding:5px 5% 17px;font:14px/1.8 system-ui,sans-serif;color:${fg}">${body}</div></${tag}>`
+ }
+ const head=`<span style="font-weight:650;font-size:14px;color:${fg};letter-spacing:.015em">${txt(title)}</span>　${label(sub)}`
+ const section='display:block;padding:0 15px;text-align:left;background:#ffffff05;border-top:'+rule+';color:'+gold
+ const inner=`<div style="padding:0 0 13px;font:14px/1.8 system-ui,sans-serif;color:${fg}">${body}</div>`
+ return expanded?`<div style="${section}"><div style="padding:14px 0 3px">${head}</div>${inner}</div>`:
+ `<details${open?' open':''} style="${section}"><summary style="display:list-item;list-style-position:inside;padding:13px 0;cursor:pointer;font:12px/1.55 system-ui,sans-serif;color:${gold};text-align:left">${head}</summary>${inner}</details>`
+ }
+ const card='display:block;margin:1.35em 0;border:1px solid #625e53;border-radius:17px;overflow:hidden;background:#212226;color:'+fg+';text-align:left;box-sizing:border-box;max-width:100%;font:14px/1.7 system-ui,sans-serif;word-break:normal;overflow-wrap:anywhere;letter-spacing:0;color-scheme:dark'
+ if(!['BlueFairy','HeartDeck'].includes(name)){
+ return `<div class="tp-publish" style="${card}"><div style="padding:16px">${label(name+' · '+n)}${list(parsed)}</div></div>`
+ }
+ const s=parsed.scene||{},c=parsed.npc||{},u=parsed.pc||{},h=parsed.heart||{},l=parsed.life||{},p=parsed.plans||{},r=parsed.records||{}
+ const C=c.C본명||c.C이름||'류빛가람',U=u.U본명||u.U이름||'류함초롱'
+ const turn=present(s.턴)?'TURN '+String(s.턴).padStart(2,'0'):'LOG '+String(n).padStart(2,'0')
+ const avatar=(v,k,nm)=>{
+ const status=[v[k+'상태'],v[k+'모지']].filter(present).map(txt).join(' ')
+ return `<div style="flex:1 1 0;min-width:0;text-align:center;overflow-wrap:anywhere"><div style="font:600 15px/1.7 system-ui,sans-serif;color:${fg}">${txt(nm)}</div>${status?'<div style="font:12px/1.7 system-ui,sans-serif;color:'+muted+'">'+status+'</div>':''}</div>`
+ }
+ let top
+ if(orbit)top=orbitHeader({s,c,u,h,p,r,C,U,turn,deck,txt,label,list,expanded})
+ else{
+ const pct=Number.parseFloat(String(h.호감도??''))
+ const hero=`<div style="background:radial-gradient(ellipse at 49% 54%,#b4a47624,transparent 63%),radial-gradient(circle,#fff8e442 .65px,transparent 1px) 3px 6px/47px 43px,radial-gradient(circle,#fff6db2b .7px,transparent 1px) 28px 19px/63px 71px,linear-gradient(145deg,#32312e,#202126 72%);padding:14px 16px 17px;text-align:center">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:13px">${label(deck?'✧　EVERGLOW':'✦　BLUE FAIRY','letter-spacing:.17em;font-size:11px') }${label(turn,'padding:2px 9px;border-radius:20px;border:1px solid #eee2c349')}</div>
+ ${s.제목?'<div style="font:500 18px/1.6 Georgia,serif;color:#fff9e9;margin:9px 0">'+txt(s.제목)+'</div>':''}
+ <div style="color:${muted};font:12px/1.8 system-ui,sans-serif;text-align:center">${[s.날짜,s.시간].filter(present).map(txt).join('　·　')}${[s.위치M,s.위치S,s.날씨].some(present)?'<br>'+[s.위치M,s.위치S,s.날씨].filter(present).map(txt).join(' · '):''}</div>
+ <div style="display:flex;gap:5px;align-items:center;justify-content:center;padding:15px 0 9px">${avatar(c,'C',C)}${statusQuartz}${avatar(u,'U',U)}</div>
+ ${[r.LD,r.MD,h.호감도].some(present)?`<div style="margin-top:8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px">${label(Number(r.LD)>0?'함께한 지　D+'+r.LD:present(r.MD)?'만난 지　D+'+r.MD:'EVERGLOW')}${present(h.호감도)?label('호감도　'+String(h.호감도).replace(/%$/,'')+'%'+(present(h.호감도변화)?'  ('+h.호감도변화+')':'')):''}</div>`:''}
+ ${Number.isFinite(pct)?`<div style="height:4px;margin:7px 0 0;background:#ffffff18;border-radius:6px;overflow:hidden"><div style="width:${Math.max(0,Math.min(100,pct))}%;height:4px;background:linear-gradient(90deg,#bba681,#fff8df);border-radius:6px"></div></div>`:''}
+ </div>`
+ const music=s.nowPlaying
+ let player=''
+ if(present(music)){
+ const title=typeof music==='object'?music.곡명:music
+ player=`<div style="border-top:${rule};padding:10px 15px 12px;background:#2c2b29;text-align:left"><div style="display:flex;align-items:center;gap:12px"><span style="flex:none;display:inline-block;width:37px;height:37px;border-radius:50%;border:1px solid #8b8067;background:radial-gradient(circle,#222 0 5%,#e8d6ad 6% 23%,transparent 24%),repeating-radial-gradient(circle,#f2e5c51d 0 1px,transparent 1px 3px),conic-gradient(#171717,#58554e,#171717,#535048,#171717)"></span><div style="min-width:0">${label('STELLAR ECHO')}<div style="font:600 14px/1.6 system-ui,sans-serif;color:#fff8e8">${txt(title)}${music.가수?'　<span style="font-size:12px;color:#ccc6b8;font-weight:400">'+txt(music.가수)+'</span>':''}</div></div></div>${typeof music==='object'?list(music,['곡명','가수']):''}</div>`
+ }
+ top=hero+player
+ }
+ function bubble(sender,value){
+ if(!present(value))return ''
+ const v=typeof value==='object'?plainValues(value):String(value)
+ const right=['U','PC','user',U].includes(sender)
+ const unsent=/^\s*\[미전송\]/.test(v)
+ const speaker=right?U:['C','NPC','char',C].includes(sender)?C:sender
+ return `<div style="margin-top:11px;text-align:${right?'right':'left'}">${label((speaker||'')+(unsent?'  ·  UNSENT':''))}<div><div style="display:inline-block;padding:8px 12px;margin-top:3px;max-width:92%;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;border-radius:${right?'13px 3px 13px 13px':'3px 13px 13px 13px'};font:14px/1.75 system-ui,sans-serif;${unsent?'border:1px dashed #cbbb97;color:#e4d8ba':right?'color:#272726;background:#f0e8d2':'color:#fff9ed;background:#3c3c40'}">${txt(v.replace(/^\s*\[미전송\]\s*/,''))}</div></div></div>`
+ }
+ const messages=(Array.isArray(h.MSG)?h.MSG.map(m=>m&&typeof m==='object'?bubble(m.보낸이??m.sender??'C',m.내용??m.text??m):bubble('C',m)).join(''):bubble('C',h.MSG))+bubble('U',h.답장)
+ const profile=(v,k,nm)=>{
+ const info=list(v,[k+'본명',k+'이름',k+'모지',k+'상태',k+'색'])
+ return info?`<div style="padding-top:8px;font:600 15px/1.7 system-ui,sans-serif;color:#fff8e8">${txt(nm)}</div>`+info:''
+ }
+ const misc=list(s,['제목','테마','포인트색','턴','날짜','시간','날씨','위치M','위치S','nowPlaying'])
+ const rest=list(parsed,groups)
+ const diary=orbit?'font-family:Georgia,"Noto Serif KR",serif;line-height:2.15;padding:6px 10px;background:repeating-linear-gradient(transparent 0 calc(2.15em - 1px),#ffedbd1c calc(2.15em - 1px) 2.15em);background-position:0 6px':'font-family:Georgia,serif;line-height:2'
+ const sections=[
+ group('두 사람','PROFILE',profile(c,'C',C)+profile(u,'U',U)+misc),
+ group('마음','HEART',line('관계',h.관계)+line('속마음',h.속마음)+line('감정',Array.isArray(h.감정)?h.감정.join('　'):h.감정)+list(h,['속마음','관계','감정','호감도','호감도변화','MSG','답장','일기'])),
+ group(deck?'문자':'별을 건네듯, EVERGLOW.','MESSAGE',messages),
+ group('오늘','TODAY',list(l,['첫순간','비밀메모','비밀메모제목','낙서','낙서제목'])),
+ group('일기','DIARY',line('',h.일기,diary)),
+ group('약속과 일정','PLANNER',list(p)),
+ group('기록','ARCHIVE',(orbit?'<div class="eo-entries">'+list(r)+'</div>':list(r))+line('첫 순간',l.첫순간)+rest),
+ group(l.비밀메모제목||'비밀메모','LETTER',line('',l.비밀메모,diary)),
+ group(l.낙서제목||'낙서','NOTE',line('',l.낙서,'font-family:monospace;letter-spacing:0;white-space:pre-wrap'))
+ ].join('')
+ return `<div class="tp-publish" style="${card}">${top}${orbit&&!expanded&&sections?'<div class="eo-grid">'+sections+'</div>':sections}<div style="border-top:${rule};padding:11px 12px;text-align:center;color:${gold};font:italic 13px/1.7 Georgia,serif;letter-spacing:.05em">✧　Still in Your Orbit.　✧</div></div>`
+}
+function callText(call){
+ return '<'+call.name+' '+Object.entries(call.props).map(([k,v])=>k+'='+(typeof v==='string'?JSON.stringify(v):'{'+JSON.stringify(v)+'}')).join(' ')+' />'
+}
+// Extract data from old source text only. Never mount or run an imported frame.
+function extractOriginalCalls(raw){
+ const unpack=s=>s.replace(/&(?:quot|#34|#39|apos|lt|gt|amp);/g,k=>({'&quot;':'"','&#34;':'"','&#39;':"'",'&apos;':"'",'&lt;':'<','&gt;':'>','&amp;':'&'}[k]))
+ const calls=[]
+ for(const f of raw.matchAll(/<iframe\b[^>]*>/gi)){
+ const name=f[0].match(/\btitle=["'](BlueFairy|HeartDeck)\s/i)?.[1]
+ const doc=f[0].match(/\bsrcdoc=(["'])(.*?)\1/is)?.[2]
+ if(!name||!doc)continue
+ const end=unpack(doc).match(/,(?:true|false),(\{[\s\S]*\})\);\s*<\/script>\s*<\/body>\s*<\/html>\s*$/i)
+ if(!end)continue
+ const parsed=JSON.parse(end[1])
+ const props=Object.fromEntries(groups.filter(k=>Object.hasOwn(parsed,k)).map(k=>[k,parsed[k]]))
+ calls.push(readCall(callText({name,props})))
+ }
+ if(!calls.length)throw Error('기존 HTML에 상태창 데이터가 남아 있지 않아요. 채팅의 호출문이나 원고 백업을 사용해 주세요.')
+ return calls
+}
+
 const presets=libraryJSX
 let custom=null,revision=0,widgetErrors=[],widgetTotal=0
 const jskey=storeKey+':component'
@@ -15527,11 +15786,12 @@ function simpleWidget({name,props}){
  const rows=data.map(([k,v])=>'<details style="padding:10px 0;border-top:1px solid #fffaed26"><summary style="display:list-item;cursor:pointer;color:#ffebc5;font:600 13px/1.75 sans-serif">'+esc(labels[k]||k)+'</summary><div style="white-space:pre-wrap;padding:12px 4px;text-align:left;color:#f5f2e9;font:14px/1.9 sans-serif;overflow-wrap:anywhere">'+esc(plainValues(v))+'</div></details>').join('')
  return '<div style="display:block;box-sizing:border-box;background:#29292d;border:1px solid #b6a98855;border-radius:13px;text-align:left;padding:12px 16px;color:#fffaed"><div style="font:13px/1.9 sans-serif;color:#f8e3be;letter-spacing:.03em">'+('✦　'+esc(sc.제목||name)+'　'+esc(sc.턴!=null?'TURN '+sc.턴:'')+'　'+esc(sc.시간||''))+'</div>'+rows+'</div>'
 }
-function widget(item,mode,n){
+function widget(item,mode,n,live=false,design='orbit'){
  if(mode==='off')return ''
  if(item.error){widgetErrors.push(item.error);return '<div class="tp-stage">상태창 '+n+' · '+esc(item.error)+'</div>'}
  widgetTotal++
  if(mode==='simple')return simpleWidget(item)
+ if(!live)return nativeStatus(item,n,mode==='expanded',design==='orbit')
  const {name,props}=item,data=custom?.name===name?custom:presets[name]
  if(!data){widgetErrors.push('JSX 코드가 없어요.');return ''}
  let zipped=!!data.zip&&typeof DecompressionStream==='function'
@@ -15542,15 +15802,24 @@ function widget(item,mode,n){
 if(!J)addEventListener('message',e=>resizeListener(e,root))
 function setupWidgets(){
  baseData.widgetMode='auto'
+ baseData.widgetDesign='orbit'
  const tab=document.createElement('button')
  tab.dataset.tab='jsxpage';tab.textContent='JSX';tab.onclick=()=>showTab('jsxpage');root.querySelector('.tabs').appendChild(tab)
  $('edit').insertAdjacentHTML('beforeend',`<div id="jsxpage" class="formpage" hidden><div class="grid">
  <h3>상태창 <small style="font-weight:400">　선택 사항</small></h3>
- ${field('widgetMode','표시 방식',[['auto','자동 · 호출문이 있을 때만 JSX 표시'],['simple','호환형 · 접어 보는 텍스트 기록'],['off','숨기기 · 본문만 게시']],true)}
- <p class="note">BlueFairy와 HeartDeck은 기본으로 들어 있어요. 호출문을 본문에 그대로 붙여 넣거나 아래에서 삽입하세요. 두 종류를 섞어 쓸 수 있어요.</p>
+ ${field('widgetMode','표시 방식',[['auto','티스토리용 · 항목별로 열기'],['expanded','티스토리용 · 모든 항목 펼치기'],['simple','호환형 · 접어 보는 텍스트 기록'],['off','숨기기 · 본문만 게시']],true)}
+ ${field('widgetDesign','게시용 디자인',[['orbit','영롱 · 별빛 아이콘 메뉴'],['classic','기존 · 세로 목록']],true)}
+ <button class="outline wide" id="sampleOrbit">상태창 디자인 미리보기</button>
+ <p class="note" id="orbitNote">별빛 메뉴는 각 아이콘을 누르면 세부 내용이 열려요. 노래에 한 줄이 있으면 LP를 눌러 읽을 수 있어요. 애니메이션은 본문 디자인 설정을 따라가요.</p>
+ <p class="note">본문 중간이나 끝에 BlueFairy와 HeartDeck 호출문을 그대로 넣으세요. 여러 개를 섞어도 입력한 위치마다 상태창이 표시돼요. HTML 복사에는 스크립트가 없는 게시용 카드가 들어가요.</p>
+ <button class="outline wide" id="previewJSX">원본 JSX로 미리보기</button>
+ <p class="note">원본 JSX의 메뉴와 애니메이션은 원본 미리보기와 파일 → 원본 JSX 포함 저장에서 작동해요. 티스토리에서는 두 기본 상태창을 게시용 디자인으로 변환하고 직접 추가한 다른 컴포넌트는 입력값으로 표시해요.</p>
+ <button class="outline wide" id="fixQuartz">기존 글 석영 복구</button>
  <label class="field wide">채팅에서 복사한 호출문<textarea id="callinput" spellcheck="false" placeholder="&lt;BlueFairy scene=… /&gt; 또는 &lt;HeartDeck scene=… /&gt;"></textarea></label>
  <button class="outline" id="bfexample">BlueFairy 예시</button><button class="outline" id="hdexample">HeartDeck 예시</button>
  <button class="primary wide" id="addcall">본문 커서 위치에 삽입</button>
+ <button class="outline wide" id="recoverCalls">이전 게시용 HTML에서 호출문 추출</button>
+ <p class="note">이전에 복사한 HTML이 있다면 위 입력란에 붙여 넣고 추출해 보세요. 상태창 데이터가 남아 있으면 호출문을 되찾을 수 있어요. 높이 조절 스크립트만으로는 복구할 수 없어요.</p>
  <p id="callmsg" role="status" class="note"></p>
  <h3>JSX 코드 관리</h3><p class="note" id="loaded"></p>
  <label class="field wide">적용할 코드<select id="choosejsx"><option value="BlueFairy">기본 · BlueFairy</option><option value="HeartDeck">기본 · HeartDeck</option><option value="custom">직접 입력 / 수정본</option></select></label>
@@ -15559,11 +15828,42 @@ function setupWidgets(){
  <button class="outline" id="resetjsx">기본 코드로 복원</button>
  <p class="note">직접 입력한 코드는 이 브라우저에서 한 개만 유지해요. 같은 이름의 기본 코드를 덮어 표시해요. 수정본은 원고 백업과 별도로 보관하세요. 본인이 신뢰하는 코드만 적용하세요.</p>
  <button class="primary wide" id="applyjsx">JSX 검사 및 적용</button><p class="note" id="jsxmsg" role="status"></p>
- <p class="note">함수형 JSX와 기본 훅을 지원해요. 외부 패키지와 네트워크 요청은 지원하지 않아요. 게시할 때는 비밀메모·미전송 등 접힌 내용도 소스에 포함돼요. iframe이 제한되면 호환형을 사용하세요.</p>
+ <p class="note">함수형 JSX와 기본 훅을 지원해요. 외부 패키지와 네트워크 요청은 지원하지 않아요. 게시할 때는 비밀메모·미전송 등 접힌 내용도 소스에 포함돼요. 항목이 접히지 않으면 모든 항목 펼치기를 선택하세요.</p>
  </div></div>`)
  try{const prev=localStorage.getItem(jskey);if(prev)installJSX(prev)}catch{}
  function refresh(){ $('loaded').textContent='기본 2종 활성화'+(custom?'　·　수정본 '+custom.name+' 적용 중':'') }
  refresh()
+ $('previewJSX').onclick=()=>{
+ originalView=!originalView;update(true)
+ const el=vp.querySelector('.tp-widget,.tp-publish')
+ if(el){if(typeof matchMedia==='function'&&matchMedia('(max-width:850px)').matches)mobile(true);el.scrollIntoView({block:'nearest'})}
+ else tell(originalView?'원본 JSX 미리보기로 바꿨어요.':'티스토리용 미리보기로 바꿨어요.')
+ }
+ $('sampleOrbit').onclick=showOrbitSample
+ $('fixQuartz').onclick=()=>{
+ modal('기존 글 석영 복구',
+ '<div style="display:flex;align-items:center;justify-content:center;gap:20px;padding:12px;border-radius:12px;background:#25252a;color:#f6f1e5;font-size:14px">류빛가람'+statusQuartz+'류함초롱</div>'+
+ note('티스토리에서 수정할 글을 HTML 모드로 열고 코드 전체를 복사해 아래에 붙여 넣으세요. 이모지 사이에 빠진 석영만 찾아 바꿔요. 편집 중인 원고는 그대로예요.')+
+ '<textarea class="box" id="oldArticle" rows="6" aria-label="기존 게시글 HTML" spellcheck="false" placeholder="기존 게시글 HTML 전체"></textarea>'+
+ '<p class="note" role="status" id="repairCount"></p>'+btn('copyFixed','복구한 HTML 복사','primary'))
+ const box=$('oldArticle'),msg=$('repairCount'),copy=$('copyFixed')
+ let fixed=''
+ box.oninput=()=>{
+ const {html,count}=repairQuartz(box.value)
+ fixed=count?html:''
+ copy.disabled=!count
+ msg.textContent=count?'석영 '+count+'개를 찾았어요. 복사한 코드로 기존 HTML 전체를 교체한 뒤 미리보기를 확인하세요.':
+ !box.value.trim()?'':box.value.includes('tp-quartz')?'이미 새 석영이 들어 있어요.':'빈 석영 자리를 찾지 못했어요. 이 편집기로 만든 게시글의 HTML 전체를 확인해 주세요.'
+ }
+ box.oninput()
+ copy.onclick=()=>{if(fixed)copyText(fixed)}
+ }
+ $('recoverCalls').onclick=()=>{
+ try{const old=extractOriginalCalls($('callinput').value)
+ $('callinput').value=old.map(callText).join('\n\n')
+ $('callmsg').textContent=old.length+'개를 추출했어요. 원하는 위치에 하나씩 붙여 넣거나 한 번에 삽입하세요.'
+ }catch(e){$('callmsg').textContent=e.message}
+ }
  const sel=$('choosejsx'),box=$('jsxinput')
  function choose(){box.value=sel.value==='custom'?custom?.src||'':presets[sel.value].src;box.scrollTop=0}
  sel.value=custom?'custom':'BlueFairy';sel.onchange=choose;choose()
@@ -15577,12 +15877,18 @@ function setupWidgets(){
  $('bfexample').onclick=()=>{$('callinput').value=String.raw`<BlueFairy scene="{\"턴\":1,\"날짜\":\"26.10.31\",\"시간\":\"08:31 PM\",\"날씨\":\"별이 빛나는 밤\"}" npc="{\"C본명\":\"류빛가람\"}" pc="{\"U본명\":\"류함초롱\"}" heart="{\"MSG\":[{\"보낸이\":\"U\",\"내용\":\"형아, 가람별에서 만나!\"}]}" life="{}" plans="{}" records="{}" />`}
  $('hdexample').onclick=()=>{$('callinput').value=`<HeartDeck scene='{"제목":"가람별의 밤","턴":1,"시간":"08:31 PM","위치M":"서울"}' npc='{"C이름":"류빛가람"}' pc='{"U이름":"류함초롱"}' heart='{"호감도":90}' life='{}' plans='{}' records='{}' />`}
  $('addcall').onclick=()=>{
- try{let call=readCall($('callinput').value)
+ try{const raw=$('callinput').value.trim()
+ const packed=splitCalls(raw)
+ const many=packed.items.length>1&&!packed.text.replace(/\u0002\d+\u0003/g,'').trim()
+ const calls=many?packed.items:[readCall(raw)]
+ for(const call of calls){
+ if(call.error)throw Error(call.error)
  if(![custom?.name,'BlueFairy','HeartDeck'].includes(call.name))throw Error('먼저 '+call.name+' 코드를 적용해 주세요.')
- const normalized='<'+call.name+' '+Object.entries(call.props).map(([k,v])=>k+'='+(typeof v==='string'?JSON.stringify(v):'{'+JSON.stringify(v)+'}')).join(' ')+' />'
+ }
+ const normalized=calls.map(callText).join('\n\n')
  if($('widgetMode').value==='off')$('widgetMode').value='auto'
  showTab('write');const p=ta.selectionEnd
- editRange('\n\n'+normalized+'\n\n',p,p);$('callinput').value='';$('callmsg').textContent='';tell(call.name+'을 삽입했어요.')
+ editRange('\n\n'+normalized+'\n\n',p,p);$('callinput').value='';$('callmsg').textContent='';tell('상태창 '+calls.length+'개를 삽입했어요.')
  }catch(e){$('callmsg').textContent=e.message}
  }
 }
@@ -15793,14 +16099,14 @@ $('new').onclick=$('mobileNew').onclick=()=>{
  const start=()=>{const d=read();closeBox();restore({...d,chapter:'',bodytext:'',slot:/^\d{1,8}$/.test(d.slot)?String(+d.slot+1).padStart(d.slot.length,'0'):''},'새 글을 열었어요.');$('chapter').focus()}
  $('blank').onclick=start;$('saveNew').onclick=()=>{closeBox();saveDraft();if(!dialog.open)start()}
 }
-function exportCode(){
- const d=read(),code=build(d)
+function exportCode(interactiveFile=false){
+ const d=read(),code=build(d,false,interactiveFile===true)
  if(!J&&widgetErrors.length){modal('상태창 입력을 확인해 주세요',note(esc(widgetErrors[0]))+note('호출문을 수정하거나 JSX 탭에서 숨기기를 선택하면 본문만 복사할 수 있어요.'));return ''}
  return code
 }
 function source(code=exportCode(),fallback=false){
  if(!code)return
- modal('티스토리 게시용 HTML',note((new Blob([code]).size/1024).toFixed(1)+' KB　·　'+(fallback?'아래 코드를 길게 눌러 복사해 주세요.':'글쓰기의 HTML 모드에 붙여 넣으세요.'))+(!J&&widgetTotal?note('상태창의 비밀메모와 미전송 메시지도 코드에 포함돼요.'):'')+'<textarea id="codebox" class="box" readonly aria-label="게시용 코드"></textarea>'+btn('copyAgain','전체 복사','primary'))
+ modal('티스토리 게시용 HTML',note((new Blob([code]).size/1024).toFixed(1)+' KB　·　'+(fallback?'아래 코드를 길게 눌러 복사해 주세요.':'글쓰기의 HTML 모드에 붙여 넣으세요.'))+(!J&&widgetTotal?note('게시용 상태창에는 비밀메모와 미전송 메시지도 포함돼요.'):'')+'<textarea id="codebox" class="box" readonly aria-label="게시용 코드"></textarea>'+btn('copyAgain','전체 복사','primary'))
  const box=$('codebox');box.value=code;box.focus();box.select();$('copyAgain').onclick=()=>copyText(code)
 }
 async function copyText(code){
@@ -15810,16 +16116,18 @@ async function copyText(code){
  const t=document.createElement('textarea');t.value=code;t.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01';(dialog.open?dialog:document.body).append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()
  }
  if(!ok){source(code,true);return}
- closeBox();tell(!J&&widgetTotal?'복사 완료 · 비밀메모 등 접힌 내용도 포함돼요.':'복사 완료 · 티스토리 HTML 모드에 붙여 넣으세요.')
+ closeBox();tell(!J&&widgetTotal?'티스토리용 복사 완료 · 비밀메모 등도 포함돼요.':'복사 완료 · 티스토리 HTML 모드에 붙여 넣으세요.')
 }
 $('source').onclick=()=>source()
 $('copy').onclick=()=>copyText(exportCode())
 $('files').onclick=()=>{
  const menu=(id,k,title,desc)=>btn(id,icon(k)+'<span>'+title+'<small>'+desc+'</small></span>','menu')
- modal('파일 및 내보내기',menu('json','save','원고 백업 저장','다시 편집할 수 있는 JSON 파일')+menu('load','open','원고 불러오기','JSON 백업 또는 TXT · MD 본문')+'<hr>'+menu('html','save','게시글 HTML 저장','편집기 없이 열어 보는 완성본')+menu('code','source','티스토리 코드 보기','크기 확인 및 직접 복사')+menu('plain','pen','본문 텍스트 저장','입력한 원문 그대로 저장'))
+ modal('파일 및 내보내기',menu('json','save','원고 백업 저장','다시 편집할 수 있는 JSON 파일')+menu('load','open','원고 불러오기','JSON 백업 또는 TXT · MD 본문')+'<hr>'+menu('html','save','게시글 HTML 저장','티스토리 복사와 같은 형태의 완성본')+(!J&&$('widgetMode').value==='auto'?menu('liveFile','save','원본 JSX 포함 저장','브라우저에서 여는 독립 파일 · 티스토리 붙여넣기용 제외'):'')+menu('code','source','티스토리 코드 보기','크기 확인 및 직접 복사')+menu('plain','pen','본문 텍스트 저장','입력한 원문 그대로 저장'))
  $('json').onclick=backup;$('load').onclick=()=>{closeBox();$('upload').click()};$('code').onclick=()=>source()
  $('plain').onclick=()=>download(read().bodytext,nameOf(read())+'.txt','text/plain')
- $('html').onclick=()=>{const d=read(),code=exportCode();if(code)download('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(d.chapter||brand)+'</title></head><body style="margin:0;background:'+(d.look==='dark'?(J?'#041325':'#191a20'):'#eeeae2')+'">'+code+'</body></html>',nameOf(d)+'.html','text/html')}
+ $('html').onclick=()=>savePage(false)
+ if($('liveFile'))$('liveFile').onclick=()=>savePage(true)
+ function savePage(live){const d=read(),code=exportCode(live);if(code)download('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(d.chapter||brand)+'</title></head><body style="margin:0;background:'+(d.look==='dark'?(J?'#041325':'#191a20'):'#eeeae2')+'">'+code+'</body></html>',nameOf(d)+(live?'-JSX':'')+'.html','text/html')}
 }
 $('upload').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;e.target.value=''
